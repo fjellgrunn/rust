@@ -1,9 +1,9 @@
 //! Read only the five known test keys from a Python-created fixture directory.
 //! Write an exclusive snapshot alongside it for verification by the other port.
-use fjell::{FileStore, Reader, Result, SqliteStore, loads, save_snapshot};
+use fjell::{FileStore, Reader, SqliteStore, loads, save_snapshot};
 use rusqlite::{Connection, OpenFlags};
 use std::{env, path::PathBuf};
-fn main() -> Result<()> {
+fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let root = PathBuf::from(env::args_os().nth(1).expect("pass the fixture directory"));
     let sql = Connection::open_with_flags(root.join("items.db"), OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let mut db = SqliteStore(&sql);
@@ -15,5 +15,6 @@ fn main() -> Result<()> {
         assert_eq!(item, expected);
         output.push(item);
     }
-    save_snapshot(&root.join("checked.json"), &output)
+    save_snapshot(&root.join("checked.json"), &output)?;
+    Ok(())
 }

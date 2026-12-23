@@ -13,45 +13,23 @@
 //! ```
 #![forbid(unsafe_code)]
 
-mod model;
-mod service;
-#[cfg(any(feature = "sqlite", feature = "postgres"))]
-mod sql;
-mod store;
-
-pub use model::{Id, Item, Key, Location, dumps, loads};
-pub use service::{Cache, Client, Endpoint, IdType, Registry, Response, Route, Segment};
+pub use fjell_cache::Cache;
+pub use fjell_client_api::Client;
+pub use fjell_core::{Collection, Reader, Store, copy_verified};
+pub use fjell_graph_api::Graph;
+pub use fjell_http_api::{IdType, Response, Route, Segment};
+pub use fjell_lib::{Library, MemoryStore};
+#[cfg(feature = "firestore")]
+pub use fjell_lib_firestore::Firestore;
+pub use fjell_lib_fs::{FileStore, save_snapshot};
+#[cfg(feature = "gcs")]
+pub use fjell_lib_gcs::Gcs;
 #[cfg(feature = "postgres")]
-pub use sql::PostgresStore;
+pub use fjell_lib_sql::PostgresStore;
 #[cfg(feature = "sqlite")]
-pub use sql::SqliteStore;
-pub use store::{Collection, FileStore, MemoryStore, Reader, Store, copy_verified, save_snapshot};
-
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("invalid Fjell data: {0}")]
-    Invalid(&'static str),
-    #[error("duplicate key")]
-    Duplicate,
-    #[error("missing or stale snapshot")]
-    Conflict,
-    #[error("GET failed ({0})")]
-    Http(u16),
-    #[error("file operation failed")]
-    Io(#[from] std::io::Error),
-    #[cfg(feature = "sqlite")]
-    #[error("SQLite operation failed")]
-    Sqlite(#[from] rusqlite::Error),
-    #[cfg(feature = "postgres")]
-    #[error("PostgreSQL operation failed")]
-    Postgres(#[from] postgres::Error),
-}
-pub type Result<T> = std::result::Result<T, Error>;
-
-pub(crate) fn check(ok: bool, reason: &'static str) -> Result<()> {
-    if ok {
-        Ok(())
-    } else {
-        Err(Error::Invalid(reason))
-    }
-}
+pub use fjell_lib_sql::SqliteStore;
+pub use fjell_logging as logging;
+pub use fjell_registry::Registry;
+pub use fjell_router::Endpoint;
+pub use fjell_types::{Error, Id, Item, Key, Location, Result, dumps, loads};
+pub use fjell_validation as validation;

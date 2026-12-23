@@ -16,7 +16,7 @@ fn verify(store: &mut dyn Store, item: &Item) -> Result<()> {
     Ok(())
 }
 
-fn main() -> Result<()> {
+fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let items = loads(include_str!("../fixtures/items.json"))?;
     let entry = &items[2];
     let key = entry.key();

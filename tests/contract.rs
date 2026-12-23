@@ -243,7 +243,7 @@ fn endpoint_protects_projected_data_and_rechecks_identity() -> Result<()> {
 
 #[cfg(feature = "sqlite")]
 #[test]
-fn sqlite() -> Result<()> {
+fn sqlite() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let conn = rusqlite::Connection::open_in_memory()?;
     let mut store = SqliteStore(&conn);
     store.initialize()?;
@@ -257,7 +257,7 @@ fn sqlite() -> Result<()> {
 #[cfg(feature = "postgres")]
 #[test]
 #[ignore = "requires an isolated, local PostgreSQL FJELL_TEST_DSN"]
-fn postgres_temp() -> Result<()> {
+fn postgres_temp() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let dsn = std::env::var("FJELL_TEST_DSN").expect("set FJELL_TEST_DSN");
     let mut client = postgres::Client::connect(&dsn, postgres::NoTls)?;
     let mut tx = client.transaction()?;
@@ -274,7 +274,8 @@ fn postgres_temp() -> Result<()> {
 
 #[cfg(feature = "sqlite")]
 #[test]
-fn preserve_noncanonical_json_on_conditional_write() -> Result<()> {
+fn preserve_noncanonical_json_on_conditional_write()
+-> std::result::Result<(), Box<dyn std::error::Error>> {
     let conn = rusqlite::Connection::open_in_memory()?;
     let mut store = SqliteStore(&conn);
     let row = &rows()[2];
@@ -318,7 +319,8 @@ fn numeric_snapshot_equality_is_recursive_and_type_safe() -> Result<()> {
 
 #[cfg(feature = "sqlite")]
 #[test]
-fn sql_numeric_reencoding_preserves_guards() -> Result<()> {
+fn sql_numeric_reencoding_preserves_guards() -> std::result::Result<(), Box<dyn std::error::Error>>
+{
     let entry = &rows()[2];
     let mut source = MemoryStore::from_items(std::slice::from_ref(entry))?;
     for spelling in ["-1250.0", "-1.25e3", "-125000e-2"] {

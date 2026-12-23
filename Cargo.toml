@@ -1,6 +1,7 @@
 [package]
 name = "fjell"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
+publish = false
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -10,21 +11,40 @@ include = ["src/**", "tests/**", "docs/**", "examples/**", "fixtures/**", "AGENT
 
 [features]
 default = []
-sqlite = ["dep:rusqlite"]
-postgres = ["dep:postgres"]
+sqlite = ["dep:rusqlite", "fjell-lib-sql/sqlite"]
+postgres = ["dep:postgres", "fjell-lib-sql/postgres"]
+firestore = ["dep:fjell-lib-firestore"]
+gcs = ["dep:fjell-lib-gcs"]
 
 [dependencies]
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["float_roundtrip"] }
-thiserror = "2"
-tempfile = "3"
-sha2 = "0.11"
-hex = "0.4"
-log = "0.4"
-chrono = { version = "0.4", default-features = false, features = ["std"] }
+fjell-types = { git = "https://github.com/fjellgrunn/rust-types", rev = "8144ad7eb88e73355369874c2d8804a535d7ad74" }
+fjell-logging = { git = "https://github.com/fjellgrunn/rust-logging", rev = "d1687c7cae0b01e9143d5eb0c73eff31b743f9d8" }
+fjell-validation = { git = "https://github.com/fjellgrunn/rust-validation", rev = "7495033607c19c51827d0789d8ab20b521724bf6" }
+fjell-core = { git = "https://github.com/fjellgrunn/rust-core", rev = "933b8392ed0484910da5042ee950748f335bf53f" }
+fjell-registry = { git = "https://github.com/fjellgrunn/rust-registry", rev = "ccdf5a5375525a8d9ff0a002664a8ddcf52ea6e2" }
+fjell-lib = { git = "https://github.com/fjellgrunn/rust-lib", rev = "7fbb68527eb92a17932a58b4f026c9918487a589" }
+fjell-lib-fs = { git = "https://github.com/fjellgrunn/rust-lib-fs", rev = "f2080d7c77e7334ceaddb085259b0dbcb1e172ca" }
+fjell-lib-sql = { git = "https://github.com/fjellgrunn/rust-lib-sql", rev = "1b30fde89f22ed0421f109a129c4133d8444e989", optional = true }
+fjell-lib-firestore = { git = "https://github.com/fjellgrunn/rust-lib-firestore", rev = "9602a6e23ea1cf5be2be18233184391ec860bfe6", optional = true }
+fjell-lib-gcs = { git = "https://github.com/fjellgrunn/rust-lib-gcs", rev = "3bc5a2afa4742a73c62ff4a667ef47222e62142d", optional = true }
+fjell-http-api = { git = "https://github.com/fjellgrunn/rust-http-api", rev = "f319732cf69709b5fe8ffde625d159684af6cd2c" }
+fjell-client-api = { git = "https://github.com/fjellgrunn/rust-client-api", rev = "b7c49edc8b292088f8dfb81590aeea30bfb2258c" }
+fjell-router = { git = "https://github.com/fjellgrunn/rust-router", rev = "0d17f4b9d4c51ac78c13a50a0523ac303ae7ee0b" }
+fjell-cache = { git = "https://github.com/fjellgrunn/rust-cache", rev = "b73e943a92150e3ea6c675d1fadc1c7c0e95776b" }
+fjell-graph-api = { git = "https://github.com/fjellgrunn/rust-graph-api", rev = "33301cd0a5e42229bd693c69929448958c8fd5cf" }
 rusqlite = { version = "0.44", features = ["bundled"], optional = true }
 postgres = { version = "0.19", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+http = "1"
+ureq = {version = "3", default-features = false}
 
 [[example]]
 name = "exchange"
 required-features = ["sqlite"]
+
+[[example]]
+name = "cloud_exchange"
+required-features = ["firestore", "gcs"]
