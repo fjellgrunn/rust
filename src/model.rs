@@ -180,11 +180,31 @@ fn timestamp(s: &str) -> bool {
 }
 
 /// An immutable, validated JSON snapshot. Additional domain fields are preserved.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct Item {
     key: Key,
     data: Value,
 }
+// Validated numbers are finite and all accepted integers are exact in f64.
+// Keep JSON booleans distinct from numbers and array order significant.
+fn equal(left: &Value, right: &Value) -> bool {
+    match (left, right) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| equal(x, y))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len() && a.iter().all(|(k, x)| b.get(k).is_some_and(|y| equal(x, y)))
+        }
+        _ => left == right,
+    }
+}
+impl PartialEq for Item {
+    fn eq(&self, other: &Self) -> bool {
+        self.key == other.key && equal(&self.data, &other.data)
+    }
+}
+impl Eq for Item {}
 impl std::fmt::Debug for Item {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Item")

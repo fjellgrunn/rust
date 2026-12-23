@@ -289,3 +289,63 @@ fn preserve_noncanonical_json_on_conditional_write() -> Result<()> {
     assert_eq!(store.get(row.key())?, Some(edit));
     Ok(())
 }
+
+#[test]
+fn numeric_snapshot_equality_is_recursive_and_type_safe() -> Result<()> {
+    let entry = &rows()[2];
+    let a = entry.with_field("extra", json!([{"value": 1, "zero": -0.0}]))?;
+    let b = entry.with_field("extra", json!([{"zero": 0, "value": 1.0}]))?;
+    assert_eq!(a, b);
+    assert!(b.data()["extra"][0]["value"].is_f64());
+    for changed in [
+        json!(true),
+        json!("1"),
+        json!(1.0000000000000002),
+        Value::Null,
+    ] {
+        assert_ne!(
+            a,
+            entry.with_field("extra", json!([{"zero": 0, "value": changed}]))?
+        );
+    }
+    assert_ne!(a, entry.with_field("extra", json!([{"value": 1}]))?);
+    assert_ne!(
+        entry.with_field("extra", json!([1, 2]))?,
+        entry.with_field("extra", json!([2, 1]))?
+    );
+    Ok(())
+}
+
+#[cfg(feature = "sqlite")]
+#[test]
+fn sql_numeric_reencoding_preserves_guards() -> Result<()> {
+    let entry = &rows()[2];
+    let mut source = MemoryStore::from_items(std::slice::from_ref(entry))?;
+    for spelling in ["-1250.0", "-1.25e3", "-125000e-2"] {
+        let db = rusqlite::Connection::open_in_memory()?;
+        let mut store = SqliteStore(&db);
+        store.initialize()?;
+        store.create(entry)?;
+        let body = entry.to_json().replace("-1250", spelling);
+        db.execute("UPDATE fjell_items SET body=?", [&body])?;
+        assert_eq!(store.get(entry.key())?.as_ref(), Some(entry));
+        assert!(!copy_verified(&mut source, &mut store, entry.key())?);
+        for value in [json!(-1250.5), json!(-1249), json!("-1250"), json!(true)] {
+            let different = entry.with_field("amountMinor", value)?;
+            assert!(matches!(
+                store.replace(&different, entry),
+                Err(Error::Conflict)
+            ));
+            assert!(matches!(store.remove(&different), Err(Error::Conflict)));
+        }
+        let actual: String = db.query_row("SELECT body FROM fjell_items", [], |row| row.get(0))?;
+        assert_eq!(actual, body);
+        let edited = entry.with_field("category", json!("stationery"))?;
+        store.replace(entry, &edited)?;
+        assert_eq!(store.get(entry.key())?.as_ref(), Some(&edited));
+        db.execute("UPDATE fjell_items SET body=?", [&body])?;
+        store.remove(entry)?;
+        assert_eq!(store.get(entry.key())?, None);
+    }
+    Ok(())
+}
