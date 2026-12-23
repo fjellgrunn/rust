@@ -1,0 +1,30 @@
+[package]
+name = "fjell"
+version = "0.1.0-alpha.1"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+description = "Fjell keys, items, scoped readers and stores for Rust"
+repository = "https://github.com/fjellgrunn/rust"
+include = ["src/**", "tests/**", "docs/**", "examples/**", "fixtures/**", "AGENTS.md", "LICENSE", "README.md", "Cargo.toml", "Cargo.lock"]
+
+[features]
+default = []
+sqlite = ["dep:rusqlite"]
+postgres = ["dep:postgres"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tempfile = "3"
+sha2 = "0.11"
+hex = "0.4"
+log = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
+postgres = { version = "0.19", optional = true }
+
+[[example]]
+name = "exchange"
+required-features = ["sqlite"]
