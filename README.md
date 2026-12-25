@@ -1,6 +1,12 @@
+[![Fjell Rust · Language guide. Build with the Rust libraries.](https://raw.githubusercontent.com/fjellgrunn/.github/852d51c72c2be6148576036a765d66b113c54f45/art/rust.jpg)](https://getfjell.com/languages.html#rust)
+
+[Field guide](https://getfjell.com/languages.html#rust) · [Library map](https://getfjell.com/architecture.html) · [For agents](https://getfjell.com/agents.html)
+
 # Fjell for Rust
 
-**[Browse all 15 component repositories](docs/components.md)** · [Language comparison](https://getfjell.com/languages.html) · [Agent playbooks](docs/playbooks.md)
+> Run the Rust examples to compare storage representations. Start with a single crate when you only need typed keys or one adapter.
+
+**[Browse the 15 integrated components](docs/components.md)** · [Language comparison](https://getfjell.com/languages.html) · [Agent playbooks](docs/playbooks.md)
 
 Use this repository for the integrated API, examples and cross-component tests. Each
 component has its own source, dependencies, documentation and CI. This checkout pins
