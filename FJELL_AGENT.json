@@ -1,0 +1,61 @@
+{
+  "format": "fjell.agent/1",
+  "id": "rust",
+  "title": "Rust integration",
+  "role": "rust",
+  "language": "rust",
+  "distribution": {
+    "name": "fjell",
+    "channel": "preview",
+    "version": "0.1.0-alpha.2",
+    "entry": "AGENTS.md"
+  },
+  "decision": {
+    "when": "Use the Rust integration crate to test how a single key type crosses several optional backends in one dependency graph.",
+    "skip": "Choose the individual crate for a service that only needs one interface. Enable only features the service actually uses.",
+    "boundary": "A feature combination that compiles has yet to demonstrate transaction behavior. Name the driver and backend used by the test."
+  },
+  "integration": {
+    "surface": [
+      "Cargo.toml",
+      "src/lib.rs"
+    ],
+    "approach": "Inspect re-exports, explicit backend features and the exact revisions of the shared traits. Use cargo tree to explain why two types with the same spelling might fail to unify.",
+    "discovery": "Use Cargo.lock and cargo metadata to locate the selected crate source. Check the Git revision and active features, including transitive features."
+  },
+  "exercise": {
+    "task": "Read Cargo.lock and the feature table. Use one typed key with a memory reader and one explicitly enabled local adapter.",
+    "accept": "Both paths return the same requested identity. A missing value is distinguishable from an operation error.",
+    "reject": "Test a stale replacement and retain the winning record. Check the dependency graph for duplicate revisions of shared types.",
+    "report": "Return the command with feature flags, relevant Cargo revisions, observed outcomes and any optional tests that did not run."
+  },
+  "evidence": {
+    "repository": "https://github.com/fjellgrunn/rust",
+    "revision": "84de44e6d1474f5399e85b40e31bd883640a7394",
+    "referenceVersion": "0.1.0-alpha.2",
+    "path": "tests/components.rs",
+    "sha256": "e755db900cddb3f5583d2966f01df81596264c1b7bda140d3181a07640c216b2",
+    "url": "https://github.com/fjellgrunn/rust/blob/84de44e6d1474f5399e85b40e31bd883640a7394/tests/components.rs",
+    "requirements": "Use Rust 1.89+ and the checked lockfile. Inspect feature flags and ignored cases. Test optional drivers independently.",
+    "sourceCommands": [
+      "cargo test --locked --features sqlite --test components"
+    ]
+  },
+  "related": [
+    "rust-types",
+    "rust-core",
+    "rust-lib-sql"
+  ],
+  "reading": {
+    "integration": "agent/use.md",
+    "test": "agent/verify.md",
+    "workflow": "agent/SKILL.md",
+    "api": "agent/api.md"
+  },
+  "permissions": {
+    "instructions": "advisory",
+    "externalWrites": false,
+    "productionData": false,
+    "exampleData": "synthetic"
+  }
+}
