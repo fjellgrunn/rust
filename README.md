@@ -1,31 +1,30 @@
-[![Fjell Rust · Language guide. Build with the Rust libraries.](https://raw.githubusercontent.com/fjellgrunn/.github/852d51c72c2be6148576036a765d66b113c54f45/art/rust.jpg)](https://getfjell.com/languages.html#rust)
-
-[Field guide](https://getfjell.com/languages.html#rust) · [Library map](https://getfjell.com/architecture.html) · [For agents](https://getfjell.com/agents.html)
-
 # Fjell for Rust
 
-> Run the Rust examples to compare storage representations. Start with a single crate when you only need typed keys or one adapter.
+Fjell provides Rust types for records and keys, storage adapters, validation and a client API. This integration project pins 15 components and tests how they work together. You can use [the key types](https://github.com/fjellgrunn/rust-types) or [the SQL adapter](https://github.com/fjellgrunn/rust-lib-sql) independently.
 
-**[Browse the 15 integrated components](docs/components.md)** · [Language comparison](https://getfjell.com/languages.html) · [Agent playbooks](docs/playbooks.md)
+**Source preview 0.1.0-alpha.2.** Install the project from source with Rust 1.89+, Cargo and Git. The examples below use the repository’s fixtures. The first install needs network access.
 
-Use this repository for the integrated API, examples and cross-component tests. Each
-component has its own source, dependencies, documentation and CI. This checkout pins
-tested Git revisions. Install just [types](https://github.com/fjellgrunn/rust-types) or
-[one storage adapter](https://github.com/fjellgrunn/rust-lib-sql) when that is all your application needs.
+[Component versions](docs/components.md) · [Key and storage contract](docs/contract.md) · [SQLite QuickStart](https://getfjell.com/getting-started.html?language=rust#sqlite) · [Language support](https://getfjell.com/languages.html?language=rust#matrix)
 
+## Run the examples
 
-**Source preview · Rust 1.89+ · Apache-2.0.** An Item with a primary or composite key
-can cross a storage or API boundary without losing its identity. This crate starts with
-a small, synchronous subset of Fjell 5. Use a local checkout. No crates.io release is
-assumed.
+The [account example](examples/account.rs) reads one entry through a typed route and a scoped cache. The [SQLite example](examples/journey.rs) enables the `sqlite` feature and needs a C compiler for the bundled driver.
 
 ```sh
+git clone https://github.com/fjellgrunn/rust.git fjell-rust
+cd fjell-rust
 cargo test --locked
 cargo run --locked --example account
 cargo run --locked --features sqlite --example journey
 ```
 
-## A ledger entry belongs to one statement
+The account example prints a route ending in `/entries/0` and a JSON response with `amountMinor` set to `-1250` and `currency` set to `USD`.
+
+<a id="a-ledger-entry-belongs-to-one-statement"></a>
+
+## Read and replace a record
+
+Save this code as `examples/entry_read.rs` in the checkout and run `cargo run --locked --example entry_read` from the project root.
 
 ```rust
 use fjell::{Key, MemoryStore, Reader, Store, loads};
@@ -35,22 +34,31 @@ fn main() -> fjell::Result<()> {
     let account = Key::new("account", "acct-7")?;
     let statement = account.child("statement", "2026-11")?;
     let entry = statement.child("entry", 0)?;
-    let items = loads(include_str!("fixtures/items.json"))?;
+    let items = loads(include_str!("../fixtures/items.json"))?;
     let mut db = MemoryStore::from_items(&items)?;
+
     let original = db.get(&entry)?.expect("fixture entry");
-    assert_eq!(original.reference("merchant")?, Some(Key::new("merchant","m-9")?));
+    assert_eq!(original.reference("merchant")?, Some(Key::new("merchant", "m-9")?));
+    assert_eq!(original.data()["amountMinor"], -1250);
+
+    let other = Key::new("account", "acct-8")?.child("statement", "2026-11")?;
+    assert_eq!(db.get(&other.child("entry", 0)?)?, None);
+
     let changed = original.with_field("category", json!("reference"))?;
     db.replace(&original, &changed)?;
-    assert_eq!(db.get(&entry)?, Some(changed));
+    assert_eq!(db.get(&entry)?.as_ref(), Some(&changed));
+    println!("{}", changed.data()["category"].as_str().unwrap());
     Ok(())
 }
 ```
 
-The entry has a local number, a statement and an account. Its merchant has its own
-key. Assigning a different merchant changes the reference. Moving the entry to another
-statement changes its identity. Read [the contract](docs/contract.md).
+The program prints `reference`. It changes the category of entry `0` for account `acct-7` and statement `2026-11` in memory. The same entry number under `acct-8` has no record in this fixture. Its merchant is an independent reference.
 
-## What is implemented
+`replace` requires the previously read Item. If another writer has changed the record, read it again and resolve the conflict before retrying.
+
+<a id="what-is-implemented"></a>
+
+## Supported operations
 
 - Validated primary and contained keys, immutable JSON snapshots, managed events,
   references, aggregation envelopes and duplicate-safe snapshot parsing.
@@ -65,7 +73,7 @@ statement changes its identity. Read [the contract](docs/contract.md).
   simple injectable client transport and logging via the log facade. The application
   supplies network transport, credentials and authorization.
 - [Account](examples/account.rs) can read the five-item snapshot produced by
-  [Fjell Python](https://github.com/fjellgrunn/python). [Journey](examples/journey.rs)
+  [Fjell Python](https://github.com/fjellgrunn/python). [Conditional writes](examples/journey.rs)
   tries duplicates and stale mutations. [Exchange](examples/exchange.rs) verifies
   cross-language file and SQLite reads.
 
